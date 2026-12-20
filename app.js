@@ -129,12 +129,93 @@
       '<p class="notice">'+(p.type === "apple" ? (p.id === "a9001" ? "Imagen referencial del Apple Watch Series 11 con caja. Confirma la disponibilidad." : "Foto referencial. Confirma el modelo y la compatibilidad al consultar.") : "Consulta precio y disponibilidad de esta fragancia.")+'</p>' +
       '<p class="notice" id="copy-status" role="status"></p></div></div></section>';
   }
-  function cartPage() {
-    const entries = Object.entries(cart).filter(([id]) => byId.has(id));
-    const message = "Hola, quisiera consultar precio y disponibilidad de estos productos de ORVEX STORE:\n" +
+  function orderText(entries) {
+    return "Hola, quisiera consultar precio y disponibilidad de estos productos de ORVEX STORE:\n" +
       entries.map(([id,qty]) => {
         const p = byId.get(id); return qty + " x " + p.name + (p.brand ? " ("+p.brand+")" : "");
       }).join("\n");
+  }
+  function loadOrderImage(p) {
+    return new Promise((resolve,reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("No se pudo cargar una foto"));
+      image.src = img(p);
+    });
+  }
+  function wrapOrderName(ctx, name, width) {
+    const lines = []; let line = "";
+    for (const word of String(name).split(/\s+/)) {
+      const next = line ? line + " " + word : word;
+      if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; }
+      else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  async function makeOrderPhotos(entries) {
+    const files = [];
+    for (let start = 0; start < entries.length; start += 8) {
+      const batch = entries.slice(start,start+8);
+      const images = await Promise.all(batch.map(([id]) => loadOrderImage(byId.get(id))));
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080; canvas.height = 150 + batch.length * 200;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("No se pudo preparar la imagen");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = "#153761"; ctx.fillRect(0,0,1080,110);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 38px sans-serif";
+      ctx.fillText("ORVEX STORE · Pedido",40,66);
+      batch.forEach(([id,qty],index) => {
+        const p = byId.get(id), image = images[index], y = 125 + index * 200;
+        ctx.fillStyle = "#e9eff7"; ctx.fillRect(34,y,1012,184);
+        const ratio = Math.min(154/image.naturalWidth,154/image.naturalHeight);
+        const w = image.naturalWidth*ratio, h = image.naturalHeight*ratio;
+        ctx.drawImage(image,50+(154-w)/2,y+15+(154-h)/2,w,h);
+        ctx.fillStyle = "#153761"; ctx.font = "bold 27px sans-serif";
+        const lines = wrapOrderName(ctx,p.name,805);
+        lines.forEach((line,j) => ctx.fillText(line,226,y+37+j*32));
+        ctx.font = "23px sans-serif"; ctx.fillStyle = "#34465b";
+        ctx.fillText("Cantidad: " + qty + (p.brand ? "  |  " + p.brand : ""),226,y+Math.min(164,47+lines.length*32),800);
+      });
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+      if (!blob) throw new Error("No se pudo preparar la imagen");
+      files.push(new File([blob],"ORVEX-pedido-"+String(files.length+1).padStart(2,"0")+".png",{type:"image/png"}));
+    }
+    return files;
+  }
+  function setupPhotoShare(entries, message) {
+    const button = document.getElementById("share-order-photos");
+    const status = document.getElementById("share-order-status");
+    if (!button || !status) return;
+    if (!navigator.share || !navigator.canShare) {
+      button.style.display = "none";
+      status.textContent = "El envío directo incluye enlaces a las fotos. Puedes adjuntarlas manualmente en WhatsApp.";
+      return;
+    }
+    status.textContent = "Preparando las fotos del pedido…";
+    makeOrderPhotos(entries).then(files => {
+      if (!button.isConnected) return;
+      if (!navigator.canShare({files})) throw new Error("Este dispositivo no permite compartir estas fotos");
+      button.disabled = false;
+      status.textContent = "Al compartir, elige WhatsApp y el contacto de ORVEX STORE (+"+phone+").";
+      button.addEventListener("click", async () => {
+        try { await navigator.share({files, title:"Pedido ORVEX STORE", text:message}); }
+        catch (error) {
+          if (error.name !== "AbortError") status.textContent = "No se pudo compartir. Usa el envío directo por WhatsApp.";
+        }
+      });
+    }).catch(() => {
+      if (!button.isConnected) return;
+      button.style.display = "none";
+      status.textContent = "No se pudieron preparar las fotos. El envío directo incluye enlaces a ellas.";
+    });
+  }
+  function cartPage() {
+    const entries = Object.entries(cart).filter(([id]) => byId.has(id));
+    const message = orderText(entries);
+    const messageWithLinks = message + "\n\nFotos:\n" + entries.map(([id]) =>
+      byId.get(id).name + ": " + new URL(img(byId.get(id)),document.baseURI).href).join("\n");
     app.innerHTML = '<section class="page cart-page"><a class="crumb" href="#/">← Inicio</a>' +
       '<h1 class="page-title">Tu carrito</h1><p class="subtext">Reúne tus productos y consulta el pedido por WhatsApp.</p>' +
       (entries.length ? '<div class="cart-items">' + entries.map(([id,qty]) => {
@@ -145,9 +226,13 @@
           '<button data-change="'+id+'" data-delta="1" aria-label="Aumentar cantidad">+</button></div>' +
           '<button class="remove" data-remove="'+id+'">Quitar</button></div>';
       }).join("") + '</div><div class="actions">' +
-      (phone ? '<a class="btn primary" target="_blank" rel="noopener" href="'+waLink(message)+'">Enviar consulta por WhatsApp</a>' : '') +
-      '<a class="btn secondary" href="#/">Seguir explorando</a></div><p class="notice">Precio y disponibilidad se confirman por WhatsApp.</p>' :
+      (phone ? '<button class="btn primary" id="share-order-photos" disabled>Compartir pedido con fotos</button>' +
+        '<a class="btn secondary" target="_blank" rel="noopener" href="'+esc(waLink(messageWithLinks))+'">Enviar mensaje directo</a>' : '') +
+      '<a class="btn secondary" href="#/">Seguir explorando</a></div>' +
+      (phone ? '<p class="notice" id="share-order-status" role="status"></p>' : '') +
+      '<p class="notice">Precio y disponibilidad se confirman por WhatsApp.</p>' :
       '<div class="empty cart-empty">Tu carrito está vacío. <a class="text-link" href="#/perfumes">Explorar perfumes</a> · <a class="text-link" href="#/apple">Explorar tecnología</a></div>') + '</section>';
+    if (entries.length && phone) setupPhotoShare(entries,message);
   }
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-add],[data-change],[data-remove]");
