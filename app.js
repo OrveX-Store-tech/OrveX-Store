@@ -52,10 +52,11 @@
   let lastList = "#/";
   let limit = 24;
   function card(p) {
-    return '<a class="product-card '+p.type+'" href="#/producto/'+p.id+'">' +
+    return '<article class="product-card '+p.type+'"><a class="product-link" href="#/producto/'+p.id+'">' +
       '<div class="product-stage"><img loading="lazy" src="'+img(p)+'" alt="'+esc(p.name)+'"></div>' +
       '<div class="product-info"><span class="tag">'+esc(p.type === "perfumes" ? p.brand : p.group)+'</span>' +
-      '<h3>'+esc(p.name)+'</h3><span class="more">Ver producto →</span></div></a>';
+      '<h3>'+esc(p.name)+'</h3><span class="more">Ver producto →</span></div></a>' +
+      '<button type="button" class="card-add" data-add="'+p.id+'" aria-label="Agregar '+esc(p.name)+' al carrito">+ Agregar al carrito</button></article>';
   }
   function category(type, title, subtitle, description, product) {
     return '<a class="category-card '+type+'" href="#/'+type+'"><div class="category-copy">' +
