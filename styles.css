@@ -134,3 +134,21 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(3
 
 .location-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--silver)}
 .location-info strong{color:var(--bright)}
+
+/* WhatsApp flotante en teléfonos */
+#whatsapp-direct[hidden]{display:none}
+@media(max-width:640px){
+ .header{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0a1526}
+ #whatsapp-direct:not([hidden]){
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  z-index:20;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:10px 16px;border:1px solid #5ce597;border-radius:28px;
+  background:#138747;color:#fff;font-size:14px;font-weight:700;
+  box-shadow:0 5px 18px #0006;text-decoration:none;
+ }
+ #whatsapp-direct .action-label{display:inline}
+ #whatsapp-direct svg{width:22px;height:22px;flex-shrink:0}
+ #whatsapp-direct:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ .toast{bottom:76px}
+}
