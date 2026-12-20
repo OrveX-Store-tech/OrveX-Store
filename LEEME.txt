@@ -1,0 +1,21 @@
+ORVEX STORE - Página de catálogo
+
+Para verla
+Extrae el ZIP completo y abre index.html en tu navegador. Conserva todos los archivos juntos.
+
+Incluye
+200 perfumes y 35 productos de tecnología, incluido Apple Watch.
+Carrito con cantidades, botón de WhatsApp y consulta del pedido.
+Los precios y la disponibilidad se confirman por WhatsApp.
+
+Redes sociales
+Edita config.js con el Bloc de notas. Añade las URL completas de Instagram, Facebook o TikTok cuando estén listas.
+Los enlaces aparecen automáticamente en el pie de página.
+
+Publicación y QR
+Sube la carpeta que contiene index.html y sus archivos a un servicio de alojamiento web.
+Conserva la dirección pública para crear el QR. Prueba el enlace y el QR desde otro celular.
+
+Imagen referencial de Apple Watch Series 11 con caja
+Fuente consultada: https://swappa.com/listing/view/LZLV75283
+Imagen recortada y redimensionada para la ficha. Antes de publicar comercialmente, confirma el permiso de uso o reemplázala por una foto propia en assets/apple/9001.webp.
